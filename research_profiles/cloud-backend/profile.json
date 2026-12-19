@@ -1,0 +1,20 @@
+{
+  "id": "cloud-backend",
+  "name": "Cloud and Backend Engineering",
+  "match": "match.md",
+  "analysis": "analysis.md",
+  "content": {
+    "analysis_max_chars": 12000,
+    "enrichment_max_chars": 22000,
+    "sampling": "head-middle-tail"
+  },
+  "enrichment": {
+    "prompt": "enrichment.md",
+    "blocks": [
+      {"id": "change", "type": "section", "tools": [], "primary": true},
+      {"id": "engineering_detail", "type": "section", "tools": ["web_search"]},
+      {"id": "adoption", "type": "section", "tools": ["web_search"], "optional": true},
+      {"id": "verification", "type": "section", "tools": [], "optional": true}
+    ]
+  }
+}
