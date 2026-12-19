@@ -1,0 +1,222 @@
+{
+  "ai": {
+    "provider": "openai-chatgpt",
+    "model": "gpt-5.6-luna",
+    "languages": ["en"],
+    "temperature": 0.2,
+    "max_tokens": 8192,
+    "analysis_concurrency": 2,
+    "enrichment_concurrency": 2
+  },
+  "processing": {
+    "profiles_dir": "research_profiles",
+    "default_profile": "cloud-backend",
+    "profile_settings": {
+      "cloud-backend": { "threshold": 6.5, "topic_dedup": true },
+      "ai-development": { "threshold": 6.5, "topic_dedup": true }
+    }
+  },
+  "sources": {
+    "rss": [
+      {
+        "name": "AWS Architecture Blog",
+        "url": "https://aws.amazon.com/blogs/architecture/feed/",
+        "category": "cloud-architecture",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Cloudflare Blog",
+        "url": "https://blog.cloudflare.com/rss/",
+        "category": "edge-infrastructure",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Kubernetes Blog",
+        "url": "https://kubernetes.io/feed.xml",
+        "category": "cloud-native",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "AWS News Blog",
+        "url": "https://aws.amazon.com/blogs/aws/feed/",
+        "category": "cloud-releases",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "OpenAI News",
+        "url": "https://openai.com/news/rss.xml",
+        "category": "ai-platforms",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Hugging Face Blog",
+        "url": "https://huggingface.co/blog/feed.xml",
+        "category": "ai-open-source",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "vLLM Blog",
+        "url": "https://vllm.ai/blog/rss.xml",
+        "category": "ai-inference",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "category": "ai-engineering",
+        "profile": ["ai-development", "cloud-backend"],
+        "content_extractor": "trafilatura"
+      }
+    ],
+    "github": [
+      {
+        "type": "repo_releases",
+        "owner": "kubernetes",
+        "repo": "kubernetes",
+        "category": "cloud-native",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "envoyproxy",
+        "repo": "envoy",
+        "category": "backend-networking",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "open-telemetry",
+        "repo": "opentelemetry-collector",
+        "category": "observability",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "temporalio",
+        "repo": "temporal",
+        "category": "backend-workflows",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "fastapi",
+        "repo": "fastapi",
+        "category": "backend-libraries",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "pydantic",
+        "repo": "pydantic",
+        "category": "backend-libraries",
+        "profile": "cloud-backend"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "vllm-project",
+        "repo": "vllm",
+        "category": "ai-inference",
+        "profile": "ai-development"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "langchain-ai",
+        "repo": "langgraph",
+        "category": "agent-frameworks",
+        "profile": "ai-development"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "openai",
+        "repo": "openai-agents-python",
+        "category": "agent-frameworks",
+        "profile": "ai-development"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "modelcontextprotocol",
+        "repo": "python-sdk",
+        "category": "agent-protocols",
+        "profile": "ai-development"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "microsoft",
+        "repo": "autogen",
+        "category": "agent-frameworks",
+        "profile": "ai-development"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "BerriAI",
+        "repo": "litellm",
+        "category": "ai-integration",
+        "profile": "ai-development"
+      }
+    ],
+    "hackernews": {
+      "enabled": true,
+      "fetch_top_stories": 30,
+      "min_score": 100,
+      "profile": ["cloud-backend", "ai-development"]
+    },
+    "reddit": {
+      "enabled": true,
+      "subreddits": [
+        {
+          "subreddit": "devops",
+          "sort": "hot",
+          "time_filter": "week",
+          "fetch_limit": 12,
+          "min_score": 25,
+          "profile": "cloud-backend"
+        },
+        {
+          "subreddit": "LocalLLaMA",
+          "sort": "hot",
+          "time_filter": "week",
+          "fetch_limit": 12,
+          "min_score": 40,
+          "profile": "ai-development"
+        }
+      ],
+      "users": [],
+      "fetch_comments": 5
+    }
+  },
+  "collection": { "time_window_hours": 72 },
+  "digest": {
+    "max_items": 24,
+    "group_by": "profile",
+    "profile_order": ["cloud-backend", "ai-development"],
+    "category_groups": {
+      "cloud": {
+        "name": "Cloud and Backend",
+        "limit": 12,
+        "categories": ["cloud-backend"]
+      },
+      "ai": {
+        "name": "AI Development and Agents",
+        "limit": 12,
+        "categories": ["ai-development"]
+      }
+    }
+  },
+  "email": {
+    "enabled": false,
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 465,
+    "imap_enabled": false,
+    "imap_server": "",
+    "email_address": "TODO_SENDER_EMAIL@example.com",
+    "password_env": "EMAIL_PASSWORD",
+    "sender_name": "Horizon Research"
+  }
+}
