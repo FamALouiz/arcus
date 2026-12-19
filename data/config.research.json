@@ -1,9 +1,9 @@
 {
   "ai": {
     "provider": "openai-chatgpt",
-    "model": "gpt-5.6-luna",
+    "model": "gpt-6.1-sol",
     "languages": ["en"],
-    "temperature": 0.2,
+    "temperature": 0.3,
     "max_tokens": 8192,
     "analysis_concurrency": 2,
     "enrichment_concurrency": 2
@@ -215,7 +215,7 @@
     "smtp_port": 465,
     "imap_enabled": false,
     "imap_server": "",
-    "email_address": "TODO_SENDER_EMAIL@example.com",
+    "email_address": "fam@awadlouis.com",
     "password_env": "EMAIL_PASSWORD",
     "sender_name": "Horizon Research"
   }
