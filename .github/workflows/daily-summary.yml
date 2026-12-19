@@ -36,4 +36,4 @@ jobs:
           # Modify these based on your data/config.github.json provider settings
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-        run: uv run horizon --data-dir data/research --config data/config.research.json --hours 24
+        run: uv run horizon --data-dir data/research --config data/config.research.json --hours 36
