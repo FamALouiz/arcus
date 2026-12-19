@@ -2,6 +2,7 @@
   "ai": {
     "provider": "openai-chatgpt",
     "model": "gpt-6.1-sol",
+    "api_key_env": "OPENAI_API_KEY",
     "languages": ["en"],
     "temperature": 0.3,
     "max_tokens": 8192,
