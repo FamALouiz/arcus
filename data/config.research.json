@@ -1,6 +1,6 @@
 {
   "ai": {
-    "provider": "openai-chatgpt",
+    "provider": "openai",
     "model": "gpt-6.1-sol",
     "api_key_env": "OPENAI_API_KEY",
     "languages": ["en"],
