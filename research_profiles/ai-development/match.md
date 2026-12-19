@@ -1,7 +1,7 @@
-# AI and agent development
+# AI and agent development ideas
 
-Use this profile for changes that affect how developers build, evaluate, deploy, or operate AI applications and agents. Include meaningful model or API capabilities, inference and serving advances, agent orchestration, tool use, context and memory design, retrieval, coding agents, evaluation methods, observability, safety controls, protocols, and open-source frameworks or libraries.
+Use this profile for substantive advances in how developers design, evaluate, and operate AI applications or agents. Favor new approaches to orchestration, tool use, context and memory, retrieval, coding agents, human oversight, evaluation, inference, safety boundaries, and the division of work between models and software. Include architecture case studies, research with a clear development implication, and thoughtful engineering analyses.
 
-Prefer results with runnable code, a clear benchmark or comparison, a documented API or release, or a production case study. Include research when it yields a testable development technique or changes a practical design decision.
+An article need not announce a new model or version to be valuable. A design principle, failed approach, evaluation method, or demonstrated change in workflow can be the main contribution. Include a library, model, or API release only if it enables a genuinely new development pattern or solves a hard engineering problem and the source explains its mechanism and limits.
 
-Exclude consumer AI features without a developer consequence, model leaderboard churn without reproducible context, prompt collections, generic forecasts, funding or valuation news, and promotional demos with no implementation detail. For infrastructure serving AI, use `cloud-backend` when the primary lesson concerns backend scaling or operations rather than AI application design.
+Exclude general AI news, feature lists, release notes, model leaderboard churn, prompt collections, consumer features without developer impact, generic forecasts, and agent demos that hide the system design or evaluation. For AI serving infrastructure, use `cloud-backend` when the central insight is distributed systems or scaling rather than application or agent architecture.

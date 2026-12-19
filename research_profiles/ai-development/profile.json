@@ -4,17 +4,17 @@
   "match": "match.md",
   "analysis": "analysis.md",
   "content": {
-    "analysis_max_chars": 12000,
-    "enrichment_max_chars": 22000,
+    "analysis_max_chars": 18000,
+    "enrichment_max_chars": 30000,
     "sampling": "head-middle-tail"
   },
   "enrichment": {
     "prompt": "enrichment.md",
     "blocks": [
-      {"id": "development", "type": "section", "tools": [], "primary": true},
-      {"id": "technical_implications", "type": "section", "tools": ["web_search"]},
-      {"id": "practical_experiment", "type": "section", "tools": ["web_search"], "optional": true},
-      {"id": "evidence_gaps", "type": "section", "tools": [], "optional": true}
+      {"id": "core_idea", "type": "section", "tools": [], "primary": true},
+      {"id": "method", "type": "section", "tools": ["web_search"]},
+      {"id": "when_useful", "type": "section", "tools": [], "optional": true},
+      {"id": "practical_takeaway", "type": "section", "tools": [], "optional": true}
     ]
   }
 }
