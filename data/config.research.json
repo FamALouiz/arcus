@@ -5,7 +5,6 @@
     "api_key_env": "OPENAI_API_KEY",
     "languages": ["en"],
     "temperature": 0.3,
-    "max_tokens": 8192,
     "analysis_concurrency": 2,
     "enrichment_concurrency": 2
   },
@@ -144,13 +143,388 @@
         "name": "METR Research",
         "url": "https://metr.org/feed.xml",
         "category": "agent-evals",
-        "profile": "ai-development"
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
       },
       {
         "name": "Simon Willison",
         "url": "https://simonwillison.net/atom/entries/",
         "category": "ai-engineering",
         "profile": ["ai-development", "cloud-backend"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Kubernetes",
+        "url": "https://kubernetes.io/blog/index.xml",
+        "category": "cloud-native",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Apache Foundation Blog",
+        "url": "https://news.apache.org/feed/",
+        "category": "open-source",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Linux Foundation Blog",
+        "url": "https://www.linuxfoundation.org/blog/rss.xml",
+        "category": "open-source",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "CNCF Blog",
+        "url": "https://www.cncf.io/blog/feed/",
+        "category": "cloud-native",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Google Developers Blog",
+        "url": "https://developers.googleblog.com/feed/",
+        "category": "developer-platforms",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "ACM Queue",
+        "url": "https://queue.acm.org/rss/feeds/queuecontent.xml",
+        "category": "engineering-architecture",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Brendan Gregg's Blog",
+        "url": "https://www.brendangregg.com/blog/rss.xml",
+        "category": "systems-performance",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Stripe Engineering Blog",
+        "url": "https://stripe.com/blog/feed.rss",
+        "category": "engineering-architecture",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Datadog Engineering",
+        "url": "https://www.datadoghq.com/blog/engineering/index.xml",
+        "category": "observability",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Microsoft Developer Blogs",
+        "url": "https://devblogs.microsoft.com/feed/landingpage",
+        "category": "developer-platforms",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "ByteByteGo",
+        "url": "https://blog.bytebytego.com/feed",
+        "category": "system-design",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Snowflake Engineering",
+        "url": "https://www.snowflake.com/feed/",
+        "category": "data-platforms",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Cockroach Labs Blog",
+        "url": "https://www.cockroachlabs.com/rss.xml",
+        "category": "databases",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Grafana Labs Blog",
+        "url": "https://grafana.com/blog/index.xml",
+        "category": "observability",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Red Hat Blog",
+        "url": "https://www.redhat.com/en/rss/blog",
+        "category": "cloud-native",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Anthropic News (unofficial RSS mirror)",
+        "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml",
+        "category": "ai-platforms",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "ClickHouse Blog",
+        "url": "https://clickhouse.com/rss.xml",
+        "category": "databases",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "NVIDIA Developer Blog",
+        "url": "https://developer.nvidia.com/blog/feed/",
+        "category": "ai-infrastructure",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Microsoft Command Line",
+        "url": "https://devblogs.microsoft.com/commandline/feed/",
+        "category": "developer-tooling",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Martin Kleppmann's Blog",
+        "url": "http://feeds.feedburner.com/martinkl",
+        "category": "distributed-systems",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "InfoQ",
+        "url": "https://www.infoq.com/feed",
+        "category": "engineering-architecture",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "High Scalability",
+        "url": "https://highscalability.com/rss/",
+        "enabled": false,
+        "category": "system-design",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Elastic Blog",
+        "url": "https://www.elastic.co/blog/feed",
+        "enabled": false,
+        "category": "search-observability",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Confluent Blog",
+        "url": "https://www.confluent.io/rss.xml",
+        "enabled": false,
+        "category": "messaging",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "GitHub Engineering",
+        "url": "https://github.blog/engineering/feed/",
+        "category": "engineering-architecture",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Dropbox Tech Blog",
+        "url": "https://dropbox.tech/feed",
+        "category": "engineering-architecture",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Slack Engineering",
+        "url": "https://slack.engineering/feed/",
+        "category": "engineering-architecture",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Shopify Engineering",
+        "url": "https://shopify.engineering/blog.atom",
+        "category": "engineering-architecture",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Spotify Engineering",
+        "url": "https://engineering.atspotify.com/feed",
+        "category": "engineering-architecture",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Temporal Blog",
+        "url": "https://temporal.io/blog/feed.xml",
+        "category": "distributed-workflows",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Marc Brooker",
+        "url": "https://brooker.co.za/blog/rss.xml",
+        "category": "distributed-systems",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "All Things Distributed",
+        "url": "https://www.allthingsdistributed.com/atom.xml",
+        "category": "distributed-systems",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "PlanetScale Blog",
+        "url": "https://planetscale.com/blog/feed.atom",
+        "category": "databases",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Fly.io Blog",
+        "url": "https://fly.io/blog/feed.xml",
+        "category": "cloud-infrastructure",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Tailscale Blog",
+        "url": "https://tailscale.com/blog/index.xml",
+        "category": "networking-security",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Go Blog",
+        "url": "https://go.dev/blog/feed.atom",
+        "category": "backend-languages",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Rust Blog",
+        "url": "https://blog.rust-lang.org/feed.xml",
+        "category": "systems-programming",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Trail of Bits Blog",
+        "url": "https://blog.trailofbits.com/index.xml",
+        "category": "security",
+        "profile": ["cloud-backend", "ai-development"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "LWN",
+        "url": "https://lwn.net/headlines/rss",
+        "category": "linux-systems",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "AWS Database Blog",
+        "url": "https://aws.amazon.com/blogs/database/feed/",
+        "category": "databases",
+        "profile": "cloud-backend",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Google DeepMind Blog",
+        "url": "https://deepmind.google/blog/rss.xml",
+        "category": "ai-research",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Google Research Blog",
+        "url": "https://research.google/blog/rss/",
+        "category": "ai-research",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Mistral AI News",
+        "url": "https://mistral.ai/news/rss",
+        "category": "ai-platforms",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "PyTorch Blog",
+        "url": "https://pytorch.org/blog/feed/",
+        "category": "ai-frameworks",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "LangChain Blog",
+        "url": "https://www.langchain.com/blog/rss.xml",
+        "category": "ai-agents",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Together AI Blog",
+        "url": "https://www.together.ai/blog/rss.xml",
+        "category": "ai-inference",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Berkeley AI Research Blog",
+        "url": "https://bair.berkeley.edu/blog/feed.xml",
+        "category": "ai-research",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Replicate Blog",
+        "url": "https://replicate.com/blog/rss",
+        "category": "ai-platforms",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Ollama Blog",
+        "url": "https://ollama.com/blog/rss.xml",
+        "category": "ai-local-inference",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Pinecone Blog",
+        "url": "https://www.pinecone.io/blog/rss.xml",
+        "category": "ai-retrieval",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "GitHub AI and ML",
+        "url": "https://github.blog/ai-and-ml/feed/",
+        "category": "ai-development-tooling",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Apple Machine Learning Research",
+        "url": "https://machinelearning.apple.com/rss.xml",
+        "category": "ai-research",
+        "profile": "ai-development",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "AWS Machine Learning Blog",
+        "url": "https://aws.amazon.com/blogs/machine-learning/feed/",
+        "category": "ai-operations",
+        "profile": "ai-development",
         "content_extractor": "trafilatura"
       }
     ],
