@@ -155,7 +155,7 @@
       },
       {
         "name": "Kubernetes",
-        "url": "https://kubernetes.io/blog/index.xml",
+        "url": "https://kubernetes.io/feed.xml",
         "category": "cloud-native",
         "profile": "cloud-backend",
         "content_extractor": "trafilatura"
