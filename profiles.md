@@ -23,6 +23,7 @@ rather than process the item with all of them.
 | `finance-news` | Markets, macroeconomics, company finance, and economically material policy | Summary and background; direct impact when useful |
 | `ai-creator` | AI developments with potential for content creation | Summary; timely hooks, content angles, and community discussion when useful |
 | `flightsim-news` | Consumer flight simulation: simulators, add-ons, hardware, online networks, and their communities | Concrete changes and necessary background, with what it means for simmers and community discussion when useful |
+| `science-news` | Studies, preprints, clinical trials, space missions, research integrity, and science policy | Findings in plain language and necessary background, with the strength and limits of the evidence and community discussion when useful |
 
 Start with a built-in profile, then adjust its prompts or blocks to match your reading needs.
 
@@ -294,11 +295,22 @@ even when a search returns nothing. The model sees the combined evidence, labele
 by destination block. It must use each result only in that block. Horizon checks
 the citation IDs against the results for that block, not the truth of the prose.
 Invalid output gets one correction attempt without repeating the searches.
+Invalid search arguments also get one correction attempt, before any search runs.
 
 The profile and output contract stay in the system message. The article,
 comments and tool results form a shared user-message prefix, followed by the
 target language. This lets providers with automatic prefix caching reuse input
 across languages; cache hits and billing depend on the provider.
+
+### Web search timeouts
+
+`web_search` bounds each search with `HORIZON_WEB_SEARCH_TIMEOUT` (default `60`
+seconds), passing the timeout to `DDGS` and wrapping the call in
+`asyncio.wait_for` so a stalled lookup returns no results and lets enrichment
+continue. Because `asyncio.wait_for` cannot terminate a blocked worker thread,
+`asyncio.run()` may still wait for that thread at shutdown; enforcing a hard
+process limit relies on the shell's `timeout` command (configured via
+`HORIZON_RUN_TIMEOUT_SEC` in `scripts/daily-run.sh`, default `3600` seconds).
 
 ### Historical news search
 
@@ -324,11 +336,12 @@ Tool arguments:
   It returns at most three candidates, each with a dated title, original URL,
   archive filename, and up to 500 characters of the main summary.
 - Results exclude the current URL and collapse repeated links, including
-  translations and fragment/trailing-slash variants. Earlier background,
+  translations and fragment, trailing-slash, and tracking-parameter variants. Earlier background,
   historical callbacks, comments, and reference lists are not indexed as evidence.
-- Tokenization uses Latin words and overlapping two-character Chinese tokens.
-  It can match Chinese phrases without an extra segmenter, but does not infer
-  synonyms or cross-language equivalence. No matching terms means no results.
+- Tokenization uses whole words, and overlapping two-character tokens for Chinese,
+  Japanese, and Korean. It can match phrases in these languages without an extra
+  segmenter, but does not infer word forms, synonyms, or cross-language
+  equivalence. No matching terms means no results.
 
 The built-in `tech-news` profile uses history in its existing `background` block.
 Its prompt requires a direct predecessor, follow-up, or concrete change, limits
@@ -386,7 +399,9 @@ where different treatments of the same subject should remain separate:
 Topic deduplication runs within each resolved profile. Disabling it does not
 disable the orchestrator's earlier URL deduplication: items with the same
 normalized URL and requested profile or candidate list are still merged before
-analysis. Different requested routes stay separate at that stage; individual
+analysis. For arXiv, abstract and PDF links with the same identifier count as
+one URL. A link to a specific version stays distinct from a link to the latest
+version. Different requested routes stay separate at that stage; individual
 scrapers may also deduplicate their results before routing.
 
 ## Localized Output
