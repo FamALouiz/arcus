@@ -27,6 +27,9 @@ from ..models import EmailConfig
 
 logger = logging.getLogger(__name__)
 
+# smtplib and imaplib wait forever by default. Applies to connecting and to each reply.
+MAIL_TIMEOUT_SEC = 60.0
+
 _LIST_ITEM = r"[ \t]*(?:\d+[.)]|[-*+])[ \t]"
 _LIST_AFTER_TEXT_RE = re.compile(rf"(?m)^((?!{_LIST_ITEM}).*\S.*)\n(?={_LIST_ITEM})")
 
@@ -94,10 +97,11 @@ def _search_unseen_subject(mail: imaplib.IMAP4, keyword: str):
 def _fetch_messages(mail: imaplib.IMAP4, message_ids: set[bytes]):
     """Yield one decoded message per IMAP sequence number, oldest first."""
     for message_id in sorted(message_ids, key=int):
-        _, data = mail.fetch(message_id, "(RFC822)")
+        # Leave the request unread until its subscriber change is durable.
+        _, data = mail.fetch(message_id, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")
         for part in data:
             if isinstance(part, tuple):
-                yield email.message_from_bytes(part[1], policy=default)
+                yield message_id, email.message_from_bytes(part[1], policy=default)
                 break
 
 
@@ -133,11 +137,13 @@ class EmailManager:
 
         mail = None
         try:
-            mail = imaplib.IMAP4_SSL(self.config.imap_server, self.config.imap_port)
+            mail = imaplib.IMAP4_SSL(
+                self.config.imap_server, self.config.imap_port, timeout=MAIL_TIMEOUT_SEC
+            )
             mail.login(self.config.email_address, self.pwd)
             mail.select("INBOX")
 
-            # SUBJECT matches substrings, so finish both searches before RFC822 marks mail seen.
+            # SUBJECT matches substrings, so deduplicate before applying requests in order.
             message_ids: set[bytes] = set()
             for keyword in (self.config.subscribe_keyword, self.config.unsubscribe_keyword):
                 status, messages = _search_unseen_subject(mail, keyword)
@@ -149,7 +155,7 @@ class EmailManager:
             subscribe = self.config.subscribe_keyword.upper()
             unsubscribe = self.config.unsubscribe_keyword.upper()
             subscribers = storage_manager.load_subscribers()
-            for msg in _fetch_messages(mail, message_ids):
+            for message_id, msg in _fetch_messages(mail, message_ids):
                 subject = str(msg.get("Subject") or "").strip().upper()
                 if subject not in (subscribe, unsubscribe):
                     continue
@@ -160,10 +166,7 @@ class EmailManager:
                     continue
 
                 stored_addr = _find_subscriber(subscribers, email_addr)
-                if subject == subscribe:
-                    if stored_addr is not None:
-                        logger.info(f"Already subscribed: {email_addr}")
-                        continue
+                if subject == subscribe and stored_addr is None:
                     storage_manager.add_subscriber(email_addr)
                     subscribers = storage_manager.load_subscribers()
                     self._send_reply(
@@ -172,10 +175,7 @@ class EmailManager:
                         "You have been successfully subscribed to Horizon daily summaries.",
                     )
                     logger.info(f"Added subscriber: {email_addr}")
-                else:
-                    if stored_addr is None:
-                        logger.info(f"Not subscribed: {email_addr}")
-                        continue
+                elif subject == unsubscribe and stored_addr is not None:
                     storage_manager.remove_subscriber(stored_addr)
                     subscribers = storage_manager.load_subscribers()
                     self._send_reply(
@@ -184,6 +184,12 @@ class EmailManager:
                         "You have been successfully unsubscribed from Horizon daily summaries.",
                     )
                     logger.info(f"Removed subscriber: {email_addr}")
+
+                # Already in the requested state is also a successful retry.
+                status, _ = mail.store(message_id, "+FLAGS.SILENT", r"(\Seen)")
+                if status != "OK":
+                    # Don't apply newer requests while an older one could replay.
+                    raise imaplib.IMAP4.error("Could not mark subscription request as seen")
 
         except Exception as e:
             logger.error(f"Error checking subscriptions: {e}")
@@ -202,10 +208,10 @@ class EmailManager:
         context = ssl.create_default_context()
         if self.config.smtp_port == 465:
             return smtplib.SMTP_SSL(
-                self.config.smtp_server, self.config.smtp_port, context=context
+                self.config.smtp_server, self.config.smtp_port, context=context, timeout=MAIL_TIMEOUT_SEC
             )
 
-        server = smtplib.SMTP(self.config.smtp_server, self.config.smtp_port)
+        server = smtplib.SMTP(self.config.smtp_server, self.config.smtp_port, timeout=MAIL_TIMEOUT_SEC)
         try:
             server.ehlo()
             server.starttls(context=context)

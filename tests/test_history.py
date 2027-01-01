@@ -143,14 +143,21 @@ def test_legacy_headings_and_chinese_search(tmp_path, level):
         ("OpenAI", "News", "ＯｐｅｎＡＩ", "ＡＩ"),
         ("Ｃ＋＋入門", "News", "C++", "C#"),
         ("Python 3.13", "News", "３．１３", "３．１２"),
+        ("שָׁלוֹם", "News", "שלום", "שלט"),
+        ("שלום", "News", "שָׁלוֹם", "שָׁלָב"),
         ("Ｘ２", "News", "X2", "X²"),
         ("ＩＴ企業", "News", "ＩＴ", "it"),
+        ("आज।दिन", "News", "दिन", "दान"),
+        ("দিন", "News", "দিন", "দান"),
+        ("हिन्दी", "News", "हिन्दी", "हाथ"),
     ],
     ids=[
         "ru", "ar", "ar-latin-name", "ja", "ja-one-kanji", "ko", "de",
         "tr-dotted-title", "tr-dotted-query", "tr-dotted-unrelated", "fr-nfd", "de-nfd", "ko-nfd",
         "ar-marks-in-digest", "ar-marks-in-query",
-        "ja-fullwidth", "fullwidth-query", "cpp", "version", "superscript", "fullwidth-stopword",
+        "ja-fullwidth", "fullwidth-query", "cpp", "version",
+        "he-marks-in-digest", "he-marks-in-query", "superscript", "fullwidth-stopword",
+        "hi-vowel-signs", "bn-vowel-signs", "hi-virama",
     ],
 )
 def test_search_in_other_languages(tmp_path, title, summary, query, unrelated):
@@ -289,6 +296,20 @@ def test_treats_tracking_and_slash_variants_as_the_same_story(tmp_path):
     }
     malformed = search(tool, "Atlas", exclude_url="https://example.com:bad/atlas/#section")
     assert "https://example.com:bad/atlas" not in {entry["url"] for entry in malformed}
+
+
+def test_malformed_link_with_fragment_does_not_break_history_search(tmp_path):
+    broken = "https://[::1/atlas#intro"
+    valid = "https://example.com/atlas"
+    (tmp_path / "horizon-2026-04-01.md").write_text(
+        story("Atlas preview", "First release", broken) + story("Atlas update", "New release", valid),
+        encoding="utf-8",
+    )
+    tool = HistorySearchTool(tmp_path)
+
+    assert {entry["url"] for entry in search(tool, "Atlas")} == {broken, valid}
+    [result] = search(tool, "Atlas", exclude_url="https://[::1/atlas/#details")
+    assert result["url"] == valid
 
 
 def test_history_excludes_an_arxiv_paper_linked_in_another_format(tmp_path):

@@ -91,6 +91,20 @@ def test_author_feed_and_keyword_search():
     assert search.profile == "tech-news"
 
 
+def test_category_is_kept_per_user_and_query():
+    def handler(request):
+        if "actor" in request.url.params:
+            return httpx.Response(200, json=feed(post("abc")))
+        return httpx.Response(200, json={"posts": [post("hit")]})
+
+    result = fetch(
+        handler,
+        users=[dict(USER, category="social")],
+        keywords=[dict(SEARCH, category="oss")],
+    )
+    assert [item.metadata.get("category") for item in result.items] == ["social", "oss"]
+
+
 @pytest.mark.parametrize("handle", ["handle.invalid", ""])
 def test_post_link_uses_did_when_author_has_no_resolvable_handle(handle):
     author = {"did": "did:plc:jay", "handle": handle, "displayName": "Jay"}
@@ -207,6 +221,18 @@ def test_embeds_and_malformed_posts():
     assert "Headline" in both.content and "Quoted post" in both.content
 
 
+@pytest.mark.parametrize("with_media", [False, True])
+def test_quoted_post_names_its_author(with_media):
+    view = {"author": {"handle": "bob.example.com"}, "value": {"text": "We will ship it."}}
+    embed = {"record": {"record": view}, "media": {}} if with_media else {"record": view}
+    payload = {"posts": [post("reply", "I doubt it.", embed=embed)]}
+
+    item, = fetch(lambda _: httpx.Response(200, json=payload), keywords=[SEARCH]).items
+
+    assert item.title == "I doubt it."
+    assert item.content == "I doubt it.\n\nQuoted post by @bob.example.com:\nWe will ship it."
+
+
 def test_image_descriptions_keep_posts_without_text():
     images = {"images": [{"alt": "Chart: 3x faster"}, {"alt": ""}, {"alt": "Table of results"}]}
     payload = {
@@ -223,7 +249,31 @@ def test_image_descriptions_keep_posts_without_text():
         ("Chart: 3x faster", "Chart: 3x faster\nTable of results"),
         ("Demo of the robot.", "Demo of the robot. " + "x" * 90),
         ("Our results", "Our results\n\nMedia description:\nChart: 3x faster\nTable of results"),
-        ("Quoted post", "Quoted post\n\nMedia description:\nChart: 3x faster\nTable of results"),
+        ("Quoted post", "Quoted post:\nQuoted post\n\nMedia description:\nChart: 3x faster\nTable of results"),
+    ]
+
+
+def test_gallery_descriptions_keep_image_only_posts_and_follow_quoted_text():
+    gallery = {
+        "$type": "app.bsky.embed.gallery#view",
+        "items": [{"alt": "Training costs"}, {"alt": ""}, {"alt": "Inference costs"}],
+    }
+    quote = {
+        "$type": "app.bsky.embed.recordWithMedia#view",
+        "record": {"record": {"value": {"text": "Model benchmarks"}}},
+        "media": gallery,
+    }
+    payload = feed(
+        post("gallery", "", embed=gallery),
+        post("quote", "", embed=quote),
+        post("blank", "", embed={**gallery, "items": [{"alt": " "}]}),
+    )
+
+    result = fetch(lambda _: httpx.Response(200, json=payload), users=[USER])
+
+    assert [(item.title, item.content) for item in result.items] == [
+        ("Training costs", "Training costs\nInference costs"),
+        ("Model benchmarks", "Quoted post:\nModel benchmarks\n\nMedia description:\nTraining costs\nInference costs"),
     ]
 
 

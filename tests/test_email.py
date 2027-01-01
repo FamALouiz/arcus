@@ -1,8 +1,11 @@
 import base64
 import imaplib
+import smtplib
+import socket
 from email import message_from_bytes
 from email.mime.multipart import MIMEMultipart
 from email.policy import default
+from functools import partial
 from unittest.mock import Mock, call
 
 import pytest
@@ -179,6 +182,37 @@ def test_open_smtp_closes_connection_when_starttls_fails(monkeypatch):
     assert FakeSMTP.instances[0].closed is True
 
 
+@pytest.fixture
+def silent_mail_port(monkeypatch):
+    """A server that accepts connections but never answers, like a stalled mail server."""
+    monkeypatch.setenv("EMAIL_PASSWORD", "secret")
+    monkeypatch.setattr("src.services.email.MAIL_TIMEOUT_SEC", 0.2)
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        yield server.getsockname()[1]
+
+
+@pytest.mark.parametrize("implicit_tls", [True, False])
+def test_daily_summary_gives_up_on_a_silent_smtp_server(monkeypatch, caplog, silent_mail_port, implicit_tls):
+    if implicit_tls:
+        # Port 465 selects SMTP_SSL; send that connection to the local server.
+        connect = partial(smtplib.SMTP_SSL, "127.0.0.1", silent_mail_port)
+        monkeypatch.setattr("src.services.email.smtplib.SMTP_SSL", lambda server, port, **kwargs: connect(**kwargs))
+    manager = EmailManager(
+        _email_config(smtp_server="127.0.0.1", smtp_port=465 if implicit_tls else silent_mail_port)
+    )
+
+    assert manager.send_daily_summary("# Hello", "Daily", ["user@example.com"]) == 0
+    assert "timed out" in caplog.text
+
+
+def test_check_subscriptions_gives_up_on_a_silent_imap_server(caplog, silent_mail_port):
+    manager = EmailManager(_email_config(imap_server="127.0.0.1", imap_port=silent_mail_port))
+
+    manager.check_subscriptions(storage_manager=object())
+
+    assert "timed out" in caplog.text
+
+
 @pytest.mark.parametrize("language,rtl", [
     ("pa-Arab", True), ("pa-Guru", False),
     ("ar", True), ("ar-SA", True), ("fa", True), ("he", True), ("ur", True), ("en", False), ("zh", False),
@@ -255,6 +289,22 @@ def test_send_daily_summary_does_not_double_escape_summary_text(render_email):
     assert "&gt; not a quote" in html_body
     assert "<ol>" in html_body
     assert "<code>#AI R&amp;D</code>" in html_body
+
+
+def test_send_daily_summary_keeps_link_parameters_in_plain_text(render_email):
+    from src.ai.summarizer import _safe_url
+
+    # &copy must not turn into a copyright sign either.
+    url = "https://en.wikipedia.org/w/index.php?title=Horizon&diff=2&oldid=1&copy=3"
+    text_body, html_body = render_email(
+        f"## [Changes]({_safe_url(url)})\n\nUse &amp;amp; here.\n\n"
+        f'<details><summary>References</summary><ul><li><a href="{_safe_url(url)}">Diff</a></li></ul></details>'
+    )
+
+    assert f"## [Changes]({url})" in text_body
+    assert f"- [Diff]({url})" in text_body
+    assert "Use &amp;amp; here." in text_body
+    assert [link["href"] for link in BeautifulSoup(html_body, "html.parser").find_all("a")] == [url, url]
 
 
 def test_send_daily_summary_cleans_app_generated_markdown_html(render_email):
@@ -370,6 +420,12 @@ def test_check_subscriptions_handles_unsubscribe_before_fetch_marks_seen(
     mail.select.return_value = ("OK", [b"1"])
     mail.search.side_effect = search
     mail.fetch.side_effect = fetch
+
+    def store(message_id, command, flags):
+        seen.add(message_id)
+        return "OK", [None]
+
+    mail.store.side_effect = store
     monkeypatch.setattr("src.services.email.imaplib.IMAP4_SSL", Mock(return_value=mail))
     storage = Mock(spec=StorageManager)
     storage.load_subscribers.return_value = ["leaving@example.com"]
@@ -397,8 +453,9 @@ def test_check_subscriptions_handles_unsubscribe_before_fetch_marks_seen(
         ("SUBSCRIBE", "UNSUBSCRIBE", ["Subscribed to Horizon", "Unsubscribed from Horizon"]),
     ],
 )
+@pytest.mark.parametrize("retry_store", [False, True])
 def test_check_subscriptions_applies_requests_in_numeric_order(
-    monkeypatch, tmp_path, first, second, expected_replies
+    monkeypatch, tmp_path, first, second, expected_replies, retry_store
 ):
     monkeypatch.setenv("EMAIL_PASSWORD", "secret")
     storage = StorageManager(str(tmp_path))
@@ -421,10 +478,18 @@ def test_check_subscriptions_applies_requests_in_numeric_order(
         return "OK", [(message_id, message), b")"]
 
     mail.fetch.side_effect = fetch
+    mail.store.return_value = ("OK", [None])
     monkeypatch.setattr("src.services.email.imaplib.IMAP4_SSL", Mock(return_value=mail))
     manager = EmailManager(_email_config())
     reply = Mock()
     monkeypatch.setattr(manager, "_send_reply", reply)
+
+    if retry_store:
+        mail.store.return_value = ("NO", [b"temporary failure"])
+        manager.check_subscriptions(storage)
+        assert mail.fetch.call_count == 1
+        mail.search.side_effect = [("OK", [b"10 9"]), ("OK", [b""])]
+        mail.store.return_value = ("OK", [None])
 
     manager.check_subscriptions(storage)
 
@@ -433,9 +498,46 @@ def test_check_subscriptions_applies_requests_in_numeric_order(
     mail.assert_has_calls([
         call.search(None, '(UNSEEN SUBJECT "SUBSCRIBE")'),
         call.search(None, '(UNSEEN SUBJECT "UNSUBSCRIBE")'),
-        call.fetch(b"9", "(RFC822)"),
-        call.fetch(b"10", "(RFC822)"),
+        call.fetch(b"9", "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])"),
+        call.store(b"9", "+FLAGS.SILENT", r"(\Seen)"),
+        call.fetch(b"10", "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])"),
+        call.store(b"10", "+FLAGS.SILENT", r"(\Seen)"),
     ])
+
+
+def test_unsubscribe_retries_after_subscriber_write_fails(monkeypatch, tmp_path):
+    monkeypatch.setenv("EMAIL_PASSWORD", "secret")
+    storage = StorageManager(str(tmp_path))
+    storage.add_subscriber("reader@example.com")
+    manager = EmailManager(_email_config())
+    reply = Mock()
+    monkeypatch.setattr(manager, "_send_reply", reply)
+    mail = Mock(spec=imaplib.IMAP4_SSL)
+    monkeypatch.setattr("src.services.email.imaplib.IMAP4_SSL", Mock(return_value=mail))
+    seen = set()
+
+    def fetch(number, query):
+        if "PEEK" not in query:
+            seen.add(number)
+        return "OK", [(number, b"From: reader@example.com\r\nSubject: UNSUBSCRIBE\r\n\r\n")]
+
+    def store(number, command, flags):
+        seen.add(number)
+        return "OK", [None]
+
+    mail.search.side_effect = lambda *_: ("OK", [b"" if seen else b"1"])
+    mail.fetch.side_effect = fetch
+    mail.store.side_effect = store
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "_save_subscribers", Mock(side_effect=OSError("disk full")))
+        manager.check_subscriptions(storage)
+    assert storage.load_subscribers() == ["reader@example.com"]
+    reply.assert_not_called()
+
+    manager.check_subscriptions(storage)
+    assert storage.load_subscribers() == []
+    assert seen == {b"1"}
+    reply.assert_called_once()
 
 
 @pytest.mark.parametrize("keyword", ["SUBSCRIBE", "UNSUBSCRIBE"])
@@ -470,6 +572,7 @@ def test_check_subscriptions_matches_decoded_subject(
         ("OK", [b"1" if keyword == "UNSUBSCRIBE" else b""]),
     ]
     mail.fetch.return_value = ("OK", [(b"1 (RFC822)", raw_message)])
+    mail.store.return_value = ("OK", [None])
     monkeypatch.setattr("src.services.email.imaplib.IMAP4_SSL", Mock(return_value=mail))
     storage = Mock(spec=StorageManager)
     storage.load_subscribers.return_value = (
@@ -487,6 +590,7 @@ def test_check_subscriptions_matches_decoded_subject(
         operation.assert_called_once_with("user@example.com")
     else:
         operation.assert_not_called()
+        mail.store.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -576,6 +680,7 @@ def test_check_subscriptions_ignores_sender_address_case(
         ("OK", [b"1" if keyword == "UNSUBSCRIBE" else b""]),
     ]
     mail.fetch.return_value = ("OK", [(b"1 (RFC822)", raw_message)])
+    mail.store.return_value = ("OK", [None])
     monkeypatch.setattr("src.services.email.imaplib.IMAP4_SSL", Mock(return_value=mail))
     storage = Mock(spec=StorageManager)
     storage.load_subscribers.return_value = ["reader@example.com"]

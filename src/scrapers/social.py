@@ -45,7 +45,10 @@ def post_title(text: str, fallback: str = "", *, cjk_only: bool = False) -> str:
     line = (text.strip() or fallback.strip()).partition("\n")[0].strip()
     if len(line) <= 80:
         return line
-    pattern = r"[。！？]" if cjk_only else r"[.!?](?![\w.!?])|[。！？]"
+    # A period does not end the title in an ellipsis, in dotted initials such as
+    # "U.S.", or after a first fragment as short as "Dr.".
+    end = r"(?:[!?]|(?<=.{5})(?<!\.)(?<!\.\w)\.)(?![\w.!?])"
+    pattern = r"[。！？]" if cjk_only else rf"{end}|[。！？]"
     match = re.search(pattern, line)
     return line[:match.end()] if match and match.end() <= 80 else line[:80]
 
@@ -66,6 +69,13 @@ def join_field(entries: Any, key: str) -> str:
         return ""
     values = (str(entry.get(key) or "").strip() for entry in entries if isinstance(entry, dict))
     return "\n".join(filter(None, values))
+
+
+def quoted_post(author: str, text: str) -> str:
+    """Label the text of a quoted post, so that it does not read as the author's own words."""
+    if not text:
+        return ""
+    return f"Quoted post by @{author}:\n{text}" if author else f"Quoted post:\n{text}"
 
 
 def add_media_description(content: str, description: str) -> str:

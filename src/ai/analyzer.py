@@ -17,6 +17,7 @@ from .utils import gather_ai_tasks, parse_json_response
 from .errors import AIProviderUnavailableError
 from ..models import ContentAnalysis, ContentItem
 from ..processing.content import github_stargazers, render_comments, select_content
+from ..processing.content_filters import Exclusions, pinned_profile
 from ..processing.profiles import ProfileRegistry
 
 
@@ -55,6 +56,8 @@ class ContentAnalyzer:
         *,
         concurrency: int = 1,
         throttle_sec: float = 0.0,
+        only_profile: str | None = None,
+        profile_filters: dict[str, Exclusions] | None = None,
     ):
         self.client = ai_client
         self.profiles = profiles
@@ -62,6 +65,8 @@ class ContentAnalyzer:
         self.console = console or Console(stderr=True)
         self.concurrency = max(concurrency, 1)
         self.throttle_sec = max(throttle_sec, 0.0)
+        self.only_profile = only_profile
+        self.profile_filters = profile_filters or {}
 
     @staticmethod
     def _parse_json_response(response: str) -> Optional[dict]:
@@ -74,10 +79,11 @@ class ContentAnalyzer:
     async def analyze_batch(self, items: List[ContentItem]) -> List[ContentItem]:
         semaphore = asyncio.Semaphore(self.concurrency)
 
-        async def _process(item: ContentItem, index: int, progress_task) -> ContentItem:
+        async def _process(item: ContentItem, index: int, progress_task) -> ContentItem | None:
+            skip_reason = None
             async with semaphore:
                 try:
-                    await self._analyze_item(item)
+                    skip_reason = await self._analyze_item(item)
                 except AIProviderUnavailableError:
                     raise
                 except Exception as e:
@@ -91,6 +97,9 @@ class ContentAnalyzer:
                 if self.throttle_sec > 0 and index < len(items) - 1:
                     await asyncio.sleep(self.throttle_sec)
             progress.advance(progress_task)
+            if skip_reason:
+                logger.debug("Skipping %s before scoring: %s", item.id, skip_reason)
+                return None
             return item
 
         with Progress(
@@ -107,7 +116,8 @@ class ContentAnalyzer:
             ]
             analyzed_items = await gather_ai_tasks(coros)
 
-        return analyzed_items
+        # A failed analysis is still an item. Only explicit exclusions leave the batch.
+        return [item for item in analyzed_items if item is not None]
 
     @retry(
         retry=retry_if_exception_type(Exception) & retry_if_not_exception_type(AIProviderUnavailableError),
@@ -115,14 +125,16 @@ class ContentAnalyzer:
         wait=wait_exponential(min=2, max=10),
         reraise=True,
     )
-    async def _analyze_item(self, item: ContentItem) -> None:
-        """Analyze a single content item.
-
-        Args:
-            item: Content item to analyze (modified in-place)
-        """
+    async def _analyze_item(self, item: ContentItem) -> str | None:
+        """Analyze in place, returning a reason only when deliberately skipping scoring."""
         profile = await self.classifier.resolve(item)
         assert item.processing is not None, "ContentClassifier.resolve must initialize processing"
+        if self.only_profile and profile.id != self.only_profile:
+            return "outside selected profile"
+        # Fixed routes were already checked against each original source, before merging.
+        rules = self.profile_filters.get(profile.id)
+        if rules and not pinned_profile(item) and (reason := rules.reason(item)):
+            return f"{profile.id}: {reason}"
         item.processing.artifacts.clear()
 
         selected_content = select_content(
@@ -190,6 +202,7 @@ class ContentAnalyzer:
             )
 
         item.processing.analysis = result
+        return None
 
     @classmethod
     def _validate_analysis_response(
